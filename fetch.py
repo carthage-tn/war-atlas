@@ -55,6 +55,13 @@ def parse(lines, seen, hours=None, end=None):
         if c[59] >= e["t"]:
             e["t"], e["url"] = c[59], c[60]
 
+def app_version():
+    try:
+        t = open("index.html", encoding="utf-8").read()
+        return {"ver": re.search(r'const VER="(\d+)"', t).group(1), "note": re.search(r'const NOTE="([^"]*)"', t).group(1)}
+    except (OSError, AttributeError):
+        return {}
+
 def main():
     last = get(BASE + "lastupdate.txt").decode().split()[2]
     end = dt.datetime.strptime(last.rsplit("/", 1)[1][:14], "%Y%m%d%H%M%S")
@@ -68,7 +75,7 @@ def main():
     for r in results:
         parse(r, seen, hours, end)
     events = sorted(seen.values(), key=lambda e: e["t"], reverse=True)
-    json.dump({"updated": end.strftime("%Y%m%d%H%M%S"), "events": events, "hours": hours},
+    json.dump({"updated": end.strftime("%Y%m%d%H%M%S"), "events": events, "hours": hours, **app_version()},
               open("data.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
     print(len(events), "places")
 
